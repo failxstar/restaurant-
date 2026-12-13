@@ -1,12 +1,22 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
-import { ArrowUpRight, BookOpen, Search, Sparkles, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  ChevronDown,
+  MessageCircle,
+  Search,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import {
   MENU_CATEGORIES,
+  type DietaryStatus,
   type MenuCategory,
   type MenuDish,
 } from '../data/menuData';
 import { PRINTED_MENU_PAGES } from '../config/instagramPosts';
+import { buildWhatsAppUrl, restaurantConfig } from '../config/restaurantConfig';
 import { BackToHomeBar } from './BackToHomeBar';
 import { EditorialArtwork } from './EditorialArtwork';
 import { EditorialHeading } from './EditorialHeading';
@@ -37,13 +47,42 @@ const MOTIF_BY_CATEGORY: Record<
   Desserts: 'falooda',
 };
 
-/**
- * Dual-mode digital menu:
- * - On the Home page (`standalone = false`): compact hairline-ruled editorial ledger
- *   with cursor-trailing ripple preview cards & click-to-pop dish card.
- * - On the dedicated Menu page (`standalone = true`): rich full-page visual food cards
- *   showing every dish's photograph, dietary badge, category, description, and price.
- */
+const DietaryMark: React.FC<{ dietary: DietaryStatus; confirmed: boolean }> = ({
+  dietary,
+  confirmed,
+}) => {
+  if (!confirmed) {
+    return (
+      <span
+        title="Dietary status pending owner confirmation"
+        className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.08em] text-[var(--ink-muted)] border border-[var(--line-hairline)] px-1.5 py-0.5 rounded"
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--ink-muted)]" />
+        Confirming
+      </span>
+    );
+  }
+
+  const isVeg = dietary === 'veg';
+  return (
+    <span
+      title={isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
+      aria-label={isVeg ? 'Vegetarian' : 'Non-Vegetarian'}
+      className={`inline-flex items-center justify-center w-4 h-4 rounded-[4px] border shrink-0 ${
+        isVeg ? 'border-emerald-500' : 'border-rose-500'
+      }`}
+    >
+      {isVeg ? (
+        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+      ) : (
+        <span
+          className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-b-[7px] border-b-rose-500"
+        />
+      )}
+    </span>
+  );
+};
+
 export const MenuSection: React.FC<MenuSectionProps> = ({
   dishes,
   selectedCategory,
@@ -56,6 +95,8 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [menuPagesOpen, setMenuPagesOpen] = useState(false);
+  const [detailDish, setDetailDish] = useState<MenuDish | null>(null);
+  const [collapsedCats, setCollapsedCats] = useState<Record<string, boolean>>({});
   const [poppedDish, setPoppedDish] = useState<{
     dish: MenuDish;
     left: number;
@@ -80,9 +121,18 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
     });
   }, [dishes, selectedCategory, featuredOnly, searchQuery]);
 
+  const groupedByCategory = useMemo(() => {
+    const groups: { category: MenuCategory; items: MenuDish[] }[] = [];
+    MENU_CATEGORIES.forEach((cat) => {
+      const items = filteredDishes.filter((d) => d.category === cat);
+      if (items.length > 0) groups.push({ category: cat, items });
+    });
+    return groups;
+  }, [filteredDishes]);
+
   const categories: (MenuCategory | 'All')[] = ['All', ...MENU_CATEGORIES];
 
-  // Dismiss popped card on Escape, outside click, or mobile scroll past row
+  // Home ledger: dismiss popped card on Escape, click outside, or scroll
   useEffect(() => {
     if (standalone) return;
     const onKey = (e: KeyboardEvent) => {
@@ -94,7 +144,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
         setPoppedDish(null);
       }
     };
-    let lastScrollY = window.scrollY;
+    const lastScrollY = window.scrollY;
     const onScroll = () => {
       if (poppedDish && Math.abs(window.scrollY - lastScrollY) > 140) {
         setPoppedDish(null);
@@ -110,7 +160,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
     };
   }, [standalone, poppedDish]);
 
-  // Reference multi-card velocity-trailing hover ripple across the Home menu ledger
+  // Multi-card velocity-trailing hover ripple across Home ledger
   useEffect(() => {
     if (standalone) return;
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -297,12 +347,89 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
     []
   );
 
+  const toggleCategoryCollapse = (cat: string) => {
+    setCollapsedCats((prev) => ({ ...prev, [cat]: !prev[cat] }));
+  };
+
+  /**
+   * Swiggy / Zomato style horizontal dish row (left info, right square food photo)
+   */
+  const renderSwiggyStyleDishCard = (dish: MenuDish, idx: number) => {
+    const dishImage = resolveDishImage(dish);
+    const motif = MOTIF_BY_CATEGORY[dish.category];
+
+    return (
+      <motion.article
+        key={dish.id}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        whileTap={{ scale: 0.985 }}
+        transition={{
+          duration: 0.28,
+          delay: Math.min(idx * 0.03, 0.22),
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        onClick={() => setDetailDish(dish)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setDetailDish(dish);
+          }
+        }}
+        className="group rounded-2xl border border-[var(--line-hairline)] bg-[var(--bg-obsidian)] p-4 flex items-start justify-between gap-4 cursor-pointer hover:border-[var(--accent-gold)]/55 transition-colors"
+      >
+        {/* Left: Veg/Non-Veg + Bestseller + Title + Price + Description */}
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <DietaryMark dietary={dish.dietary} confirmed={dish.dietaryConfirmed} />
+            {dish.isFeatured && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-ember)]">
+                ★ Bestseller
+              </span>
+            )}
+            <span className="text-[10px] uppercase tracking-[0.1em] text-[var(--ink-dim)]">
+              {dish.category}
+            </span>
+          </div>
+
+          <h4 className="font-editorial text-[1.4rem] sm:text-2xl text-[var(--ink-cream)] leading-snug group-hover:text-[var(--accent-gold)] transition-colors">
+            {dish.name}
+          </h4>
+
+          <p className="text-sm font-semibold text-[var(--accent-gold)] tabular-nums">
+            {dish.priceLabel || (dish.price !== null ? `₹${dish.price}` : 'Price confirmed by owner')}
+          </p>
+
+          <p className="text-xs sm:text-[13px] text-[var(--ink-muted)] leading-relaxed line-clamp-2 pt-0.5">
+            {dish.description}
+          </p>
+        </div>
+
+        {/* Right: Swiggy/Zomato square dish photo + View pill */}
+        <div className="relative w-28 h-28 sm:w-32 sm:h-32 shrink-0 rounded-2xl overflow-hidden border border-[var(--line-hairline)] bg-[var(--bg-ember-card)]">
+          <EditorialArtwork
+            motif={motif}
+            title={dish.name}
+            imageSrc={dishImage}
+            badgeText={dishImage ? 'Dish Photo' : 'Photo Slot'}
+            compact
+          />
+          <span className="absolute -bottom-0 inset-x-2 mb-1.5 py-1 rounded-lg bg-[var(--bg-glass-chip)] backdrop-blur-md border border-[var(--accent-gold)]/45 text-center text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-gold)] shadow-md">
+            {dishImage ? 'View' : 'Details'}
+          </span>
+        </div>
+      </motion.article>
+    );
+  };
+
   return (
     <section
       ref={sectionRef}
       id="menu"
-      className={`relative bg-[var(--bg-charcoal)] text-[var(--ink-cream)] px-[var(--gutter)] overflow-x-clip ${
-        standalone ? 'min-h-screen pt-28 pb-28' : 'py-24 sm:py-32 hairline-t'
+      className={`relative bg-[var(--bg-charcoal)] text-[var(--ink-cream)] px-[var(--gutter)] ${
+        standalone ? 'min-h-screen pt-24 sm:pt-28 pb-28' : 'py-24 sm:py-32 hairline-t overflow-x-clip'
       }`}
     >
       {/* Multi-card velocity-trailing ripple layer (Home ledger desktop hover) */}
@@ -340,20 +467,20 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
       )}
 
       <div className="max-w-[1440px] mx-auto relative z-10">
-        {standalone && <BackToHomeBar sectionLabel="Full Visual Menu" onBackHome={onBackHome} />}
+        {standalone && <BackToHomeBar sectionLabel="Full Digital Menu" onBackHome={onBackHome} />}
 
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <EditorialHeading
             eyebrow="Interactive Digital Menu · Provisional Categories"
             title="Explore the Kitchen"
-            className="font-editorial text-[clamp(2.8rem,5.5vw,5rem)] leading-[0.95] tracking-[-0.02em]"
+            className="font-editorial text-[clamp(2.5rem,5.5vw,5rem)] leading-[0.95] tracking-[-0.02em]"
           />
 
           <div className="flex flex-col items-start lg:items-end gap-3">
             <p className="text-sm text-[var(--ink-muted)] max-w-[46ch] lg:text-right leading-relaxed">
               {standalone
-                ? 'Browse every category with dish photography and supplied printed menu pricing.'
-                : 'Hover or tap any row to preview the dish card, or open the full photo menu.'}
+                ? 'Tap any dish to view full details, photograph, and WhatsApp enquiry.'
+                : 'Hover or tap any row to preview the dish card, or open the full menu.'}
             </p>
             {!standalone && onOpenFullMenu && (
               <button
@@ -368,91 +495,99 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
           </div>
         </div>
 
-        {/* Search & Filter Bar */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-6">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Tandoori, Biryani, Mandi, Falooda..."
-              aria-label="Search menu dishes"
-              className="w-full pl-11 pr-10 py-3 rounded-full bg-[var(--bg-obsidian)] border border-[var(--line-hairline)] text-sm text-[var(--ink-cream)] placeholder:text-[var(--ink-dim)] focus:outline-none focus:border-[var(--accent-gold)]"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-cream)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMenuPagesOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs border border-[var(--line-hairline)] bg-[var(--bg-obsidian)] text-[var(--ink-cream)] hover:border-[var(--accent-gold)] transition-colors cursor-pointer"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
-              <span>View Printed Menu Pages</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFeaturedOnly((v) => !v)}
-              aria-pressed={featuredOnly}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs border transition-colors cursor-pointer ${
-                featuredOnly
-                  ? 'bg-[var(--accent-ember)] text-[var(--ink-cream)] border-[var(--accent-ember)]'
-                  : 'bg-[var(--bg-obsidian)] text-[var(--ink-muted)] border-[var(--line-hairline)] hover:border-[var(--accent-gold)]/50 hover:text-[var(--ink-cream)]'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Featured Only</span>
-            </button>
-            <span className="text-xs text-[var(--ink-muted)] tabular-nums">
-              {filteredDishes.length} {filteredDishes.length === 1 ? 'item' : 'items'}
-            </span>
-          </div>
-        </div>
-
-        {/* Gliding pill category tabs */}
+        {/* Search + Filter Controls (sticky on standalone mobile for Swiggy/Zomato feel) */}
         <div
-          className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4 mb-8"
-          role="tablist"
-          aria-label="Menu categories"
+          className={
+            standalone
+              ? 'sticky top-[64px] z-20 -mx-[var(--gutter)] px-[var(--gutter)] pt-2 pb-3 bg-[var(--bg-charcoal)]/95 backdrop-blur-md border-b border-[var(--line-hairline)] mb-6'
+              : 'mb-6'
+          }
         >
-          {categories.map((cat) => {
-            const active = selectedCategory === cat;
-            return (
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mb-4">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search Tandoori, Biryani, Falooda, Shakes..."
+                aria-label="Search menu dishes"
+                className="w-full pl-11 pr-10 py-2.5 sm:py-3 rounded-full bg-[var(--bg-obsidian)] border border-[var(--line-hairline)] text-sm text-[var(--ink-cream)] placeholder:text-[var(--ink-dim)] focus:outline-none focus:border-[var(--accent-gold)]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-cream)] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
-                key={cat}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onSelectCategory(cat)}
-                className={`relative shrink-0 px-4 py-2.5 rounded-full text-xs font-medium border border-[var(--line-hairline)] transition-colors cursor-pointer ${
-                  active ? 'text-[var(--accent-ink)] border-transparent' : 'text-[var(--ink-muted)] hover:text-[var(--ink-cream)]'
+                onClick={() => setMenuPagesOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs border border-[var(--line-hairline)] bg-[var(--bg-obsidian)] text-[var(--ink-cream)] hover:border-[var(--accent-gold)] transition-colors cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                <span>Printed Menu</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFeaturedOnly((v) => !v)}
+                aria-pressed={featuredOnly}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs border transition-colors cursor-pointer ${
+                  featuredOnly
+                    ? 'bg-[var(--accent-ember)] text-white border-[var(--accent-ember)]'
+                    : 'bg-[var(--bg-obsidian)] text-[var(--ink-muted)] border-[var(--line-hairline)] hover:border-[var(--accent-gold)]/50 hover:text-[var(--ink-cream)]'
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId={standalone ? 'menu-category-pill-standalone' : 'menu-category-pill'}
-                    transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-[var(--accent-gold)]"
-                  />
-                )}
-                <span className="relative z-10">{cat}</span>
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Bestsellers</span>
               </button>
-            );
-          })}
+              <span className="text-xs text-[var(--ink-muted)] tabular-nums ml-auto md:ml-0">
+                {filteredDishes.length} {filteredDishes.length === 1 ? 'item' : 'items'}
+              </span>
+            </div>
+          </div>
+
+          {/* Horizontal gliding pill category tabs */}
+          <div
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+            role="tablist"
+            aria-label="Menu categories"
+          >
+            {categories.map((cat) => {
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onSelectCategory(cat)}
+                  className={`relative shrink-0 px-4 py-2 rounded-full text-xs font-medium border border-[var(--line-hairline)] transition-colors cursor-pointer ${
+                    active ? 'text-[var(--accent-ink)] border-transparent' : 'text-[var(--ink-muted)] hover:text-[var(--ink-cream)]'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId={standalone ? 'menu-category-pill-standalone' : 'menu-category-pill'}
+                      transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-[var(--accent-gold)]"
+                    />
+                  )}
+                  <span className="relative z-10">{cat}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Content: Empty state OR Photo Cards (standalone) OR Editorial Ledger (Home) */}
+        {/* Content: Empty state OR Swiggy/Zomato Horizontal Cards (standalone) OR Editorial Ledger (Home) */}
         {filteredDishes.length === 0 ? (
           <div className="rounded-2xl border border-[var(--line-hairline)] bg-[var(--bg-obsidian)] p-12 text-center">
             <p className="font-editorial text-3xl text-[var(--ink-cream)]">No matching dishes found</p>
@@ -472,97 +607,51 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
             </button>
           </div>
         ) : standalone ? (
-          /* Dedicated Full-Page Menu View: Visual Photo Cards */
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {filteredDishes.map((dish, idx) => {
-              const dishImage = resolveDishImage(dish);
-              const motif = MOTIF_BY_CATEGORY[dish.category];
-
-              return (
-                <motion.article
-                  key={dish.id}
-                  initial={{ opacity: 0, y: 16, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.98 }}
-                  transition={{
-                    duration: 0.36,
-                    delay: Math.min(idx * 0.04, 0.28),
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  className="group rounded-2xl border border-[var(--line-hairline)] bg-[var(--bg-obsidian)] overflow-hidden flex flex-col hover:border-[var(--accent-gold)]/55 transition-colors shadow-[0_12px_32px_rgba(0,0,0,0.2)]"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden">
-                    <EditorialArtwork
-                      motif={motif}
-                      title={dish.name}
-                      imageSrc={dishImage}
-                      badgeText={dishImage ? 'Umami Nation Photo' : 'Awaiting Dish Photo'}
-                      compact
-                    />
-                    <div className="absolute top-3 left-3 flex items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-full bg-[var(--bg-glass-chip)] backdrop-blur-sm border border-[var(--line-hairline)] text-[10px] uppercase tracking-[0.12em] text-[var(--accent-gold)]">
-                        {dish.category}
-                      </span>
-                      {dish.isFeatured && (
-                        <span className="px-2.5 py-1 rounded-full bg-[var(--accent-ember)] text-[10px] uppercase tracking-[0.12em] text-white">
-                          Featured
+          /* Swiggy / Zomato style category-grouped horizontal dish cards */
+          <div className="space-y-8">
+            {selectedCategory === 'All' ? (
+              groupedByCategory.map((group) => {
+                const isCollapsed = !!collapsedCats[group.category];
+                return (
+                  <div key={group.category} className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleCategoryCollapse(group.category)}
+                      aria-expanded={!isCollapsed}
+                      className="w-full flex items-center justify-between gap-4 py-2.5 px-1 hairline-b text-left cursor-pointer group"
+                    >
+                      <div className="flex items-baseline gap-2.5">
+                        <h3 className="font-editorial text-2xl sm:text-3xl text-[var(--ink-cream)] group-hover:text-[var(--accent-gold)] transition-colors">
+                          {group.category}
+                        </h3>
+                        <span className="text-xs text-[var(--ink-muted)] tabular-nums">
+                          ({group.items.length})
                         </span>
-                      )}
-                    </div>
+                      </div>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[var(--ink-muted)] transition-transform duration-300 ${
+                          isCollapsed ? '-rotate-90' : 'rotate-0'
+                        }`}
+                      />
+                    </button>
 
-                    <div className="absolute top-3 right-3">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--bg-glass-chip)] backdrop-blur-sm border border-[var(--line-hairline)] text-[10px] text-[var(--ink-cream)]">
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            !dish.dietaryConfirmed
-                              ? 'bg-[var(--ink-muted)]'
-                              : dish.dietary === 'veg'
-                                ? 'bg-emerald-500'
-                                : 'bg-rose-500'
-                          }`}
-                        />
-                        {dish.dietaryConfirmed
-                          ? dish.dietary === 'veg'
-                            ? 'Veg'
-                            : 'Non-Veg'
-                          : 'Confirming'}
-                      </span>
-                    </div>
+                    {!isCollapsed && (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
+                        {group.items.map((dish, idx) => renderSwiggyStyleDishCard(dish, idx))}
+                      </div>
+                    )}
                   </div>
-
-                  <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
-                    <div>
-                      <h3 className="font-editorial text-2xl sm:text-[1.75rem] text-[var(--ink-cream)] leading-tight">
-                        {dish.name}
-                      </h3>
-                      <p className="mt-2.5 text-sm text-[var(--ink-muted)] leading-relaxed">
-                        {dish.description}
-                      </p>
-                      {dish.prepNotes && (
-                        <p className="mt-2 text-xs text-[var(--ink-dim)]">{dish.prepNotes}</p>
-                      )}
-                    </div>
-
-                    <div className="pt-4 border-t border-[var(--line-hairline)] flex items-center justify-between gap-3 text-xs">
-                      <span className="text-[var(--accent-gold)] font-semibold tabular-nums">
-                        {dish.priceLabel || (dish.price !== null ? `₹${dish.price}` : 'Price confirmed by owner')}
-                      </span>
-                      <span className="text-[11px] uppercase tracking-[0.1em] text-[var(--ink-dim)]">
-                        {dish.availability === 'provisional' ? 'Provisional Item' : dish.availability}
-                      </span>
-                    </div>
-                  </div>
-                </motion.article>
-              );
-            })}
+                );
+              })
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
+                {filteredDishes.map((dish, idx) => renderSwiggyStyleDishCard(dish, idx))}
+              </div>
+            )}
           </div>
         ) : (
           /* Home Page Editorial Hairline Menu Ledger */
-          <div
-            ref={listRef}
-            className="border-t border-[var(--line-strong)]"
-          >
+          <div ref={listRef} className="border-t border-[var(--line-strong)]">
             <div className="hidden md:grid grid-cols-[2.4fr_1.2fr_2.8fr_1fr_1.2fr] gap-6 py-3 text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)] hairline-b">
               <span>Dish</span>
               <span>Category</span>
@@ -635,6 +724,89 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
           </div>
         )}
       </div>
+
+      {/* Swiggy/Zomato Style Bottom Dish Detail Sheet */}
+      <AnimatePresence>
+        {detailDish && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-[var(--bg-overlay)] backdrop-blur-md flex items-end md:items-center justify-center p-0 md:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-label={detailDish.name}
+            onClick={() => setDetailDish(null)}
+          >
+            <motion.div
+              initial={{ y: 60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 60, opacity: 0 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full md:max-w-lg rounded-t-3xl md:rounded-2xl border border-[var(--line-hairline)] bg-[var(--bg-charcoal)] overflow-hidden shadow-2xl"
+            >
+              <div className="relative aspect-[16/10] w-full bg-[var(--bg-obsidian)]">
+                <EditorialArtwork
+                  motif={MOTIF_BY_CATEGORY[detailDish.category]}
+                  title={detailDish.name}
+                  imageSrc={resolveDishImage(detailDish)}
+                  badgeText={detailDish.category}
+                />
+                <button
+                  type="button"
+                  onClick={() => setDetailDish(null)}
+                  aria-label="Close dish details"
+                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[var(--bg-glass-chip)] border border-[var(--line-hairline)] text-[var(--ink-cream)] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <DietaryMark dietary={detailDish.dietary} confirmed={detailDish.dietaryConfirmed} />
+                    <span className="text-xs uppercase tracking-[0.12em] text-[var(--accent-gold)]">
+                      {detailDish.category}
+                    </span>
+                  </div>
+                  <span className="text-base font-semibold text-[var(--accent-gold)] tabular-nums">
+                    {detailDish.priceLabel ||
+                      (detailDish.price !== null ? `₹${detailDish.price}` : 'Price confirmed by owner')}
+                  </span>
+                </div>
+
+                <h3 className="font-editorial text-3xl text-[var(--ink-cream)] leading-tight">
+                  {detailDish.name}
+                </h3>
+
+                <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
+                  {detailDish.description}
+                </p>
+
+                {detailDish.prepNotes && (
+                  <p className="text-xs text-[var(--ink-dim)]">{detailDish.prepNotes}</p>
+                )}
+
+                <div className="pt-2 flex flex-wrap gap-3">
+                  <a
+                    href={buildWhatsAppUrl(
+                      `Hello ${restaurantConfig.provisionalName}, I would like to enquire about "${detailDish.name}" (${detailDish.category}).`
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#25D366] text-[#0b0a09] text-xs font-semibold"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>Enquire on WhatsApp</span>
+                  </a>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Supplied Printed Menu Pages Modal */}
       {menuPagesOpen && (
