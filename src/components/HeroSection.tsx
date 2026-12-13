@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { StaticHeroFallback } from './HeroFallback';
 import { restaurantConfig } from '../config/restaurantConfig';
@@ -285,46 +285,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ customHeroImage, onNav
                 <span>Reserve a Table</span>
               </motion.a>
             </div>
-
-            {/* Interactive dish slide switcher (especially engaging on phones) */}
-            {!customHeroImage && (
-              <div className="pt-2 space-y-2 max-w-sm">
-                <div className="flex items-center gap-1.5">
-                  {HERO_PHOTO_SLIDES.map((s, idx) => (
-                    <button
-                      key={s.src}
-                      type="button"
-                      onClick={() => setSlideIdx(idx)}
-                      aria-label={`Show ${s.label}`}
-                      className="relative h-1 flex-1 rounded-full bg-[var(--ink-cream)]/20 overflow-hidden cursor-pointer"
-                    >
-                      {idx === slideIdx && (
-                        <motion.span
-                          key={`bar-${slideIdx}`}
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: 1 }}
-                          transition={{ duration: 5.2, ease: 'linear' }}
-                          style={{ transformOrigin: '0% 50%' }}
-                          className="absolute inset-0 bg-[var(--accent-gold)]"
-                        />
-                      )}
-                    </button>
-                  ))}
-                </div>
-                <AnimatePresence mode="wait">
-                  <motion.p
-                    key={HERO_PHOTO_SLIDES[slideIdx].label}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.3 }}
-                    className="text-[11px] uppercase tracking-[0.12em] text-[var(--accent-gold)]"
-                  >
-                    {HERO_PHOTO_SLIDES[slideIdx].label}
-                  </motion.p>
-                </AnimatePresence>
-              </div>
-            )}
           </motion.div>
 
           <div className="hidden md:flex md:col-span-3 justify-end">
