@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowUpRight, Info } from 'lucide-react';
 import type { MenuDish } from '../data/menuData';
 import { BackToHomeBar } from './BackToHomeBar';
@@ -112,6 +113,18 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
     };
   }, [signatureDishes.length]);
 
+  const scrollToCard = (idx: number) => {
+    const stack = stackRef.current;
+    const frame = frameRef.current;
+    if (!stack || !frame) return;
+    const phoneMq = window.matchMedia('(max-width: 767px)');
+    const step = (window.innerHeight || 800) * (phoneMq.matches ? 0.46 : 0.62);
+    const frameTop = parseFloat(getComputedStyle(frame).top) || 88;
+    const stackPageTop = window.scrollY + stack.getBoundingClientRect().top;
+    const targetScroll = stackPageTop - frameTop + idx * step + 12;
+    window.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
+  };
+
   if (signatureDishes.length === 0) return null;
 
   return (
@@ -199,13 +212,39 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
               </span>
             </div>
 
+            {/* Mobile Quick-Jump Dish Pills */}
+            <div className="flex md:hidden items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {signatureDishes.map((dish, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <button
+                    key={`jump-${dish.id}`}
+                    type="button"
+                    onClick={() => scrollToCard(idx)}
+                    className={`shrink-0 px-3.5 py-2 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[var(--accent-gold)] text-[var(--accent-ink)] border-transparent'
+                        : 'bg-[var(--bg-charcoal)] text-[var(--ink-muted)] border-[var(--line-hairline)]'
+                    }`}
+                  >
+                    {String(idx + 1).padStart(2, '0')} · {dish.name}
+                  </button>
+                );
+              })}
+            </div>
+
             <ul className="hairline-t">
               {signatureDishes.map((dish, idx) => {
                 const isActive = idx === activeIndex;
                 return (
-                  <li
+                  <motion.li
                     key={dish.id}
-                    className={`hairline-b py-5 px-3 transition-colors ${
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.4, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                    onClick={() => scrollToCard(idx)}
+                    className={`hairline-b py-5 px-3 transition-colors cursor-pointer ${
                       isActive ? 'bg-[var(--bg-ember-card)]' : 'hover:bg-[var(--bg-hover-row)]'
                     }`}
                   >
@@ -233,8 +272,12 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
                       </span>
                       {onSelectDishForMenu && (
                         <a
-                          href="#menu"
-                          onClick={() => onSelectDishForMenu(dish.category)}
+                          href="#/menu"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onSelectDishForMenu(dish.category);
+                          }}
                           className="inline-flex items-center gap-1 text-[var(--accent-gold)] hover:underline underline-offset-4"
                         >
                           <span>View in {dish.category}</span>
@@ -242,7 +285,7 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
                         </a>
                       )}
                     </div>
-                  </li>
+                  </motion.li>
                 );
               })}
             </ul>

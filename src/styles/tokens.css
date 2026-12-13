@@ -157,7 +157,10 @@ html[data-theme="light"] {
 /* Signature hover-to-pill architectural framing from editorial reference */
 .editorial-pill-frame {
   border-radius: 0px;
-  transition: border-radius 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    border-radius 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.6s ease,
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   overflow: hidden;
   -webkit-mask-image: -webkit-radial-gradient(white, black);
 }
@@ -165,6 +168,11 @@ html[data-theme="light"] {
 .editorial-pill-frame:hover,
 .editorial-pill-frame.in-view {
   border-radius: var(--rx, 50%) / var(--ry, 40%);
+  box-shadow: 0 20px 48px color-mix(in srgb, var(--accent-gold) 22%, transparent);
+}
+
+.editorial-pill-frame.in-view {
+  transform: scale(1.03);
 }
 
 .editorial-pill-frame img,

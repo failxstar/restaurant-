@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertCircle,
   Calendar,
@@ -231,7 +232,10 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
 
           {/* Enquiry Summary & WhatsApp handoff */}
           {submittedSummary && (
-            <div
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="mt-6 rounded-2xl border border-[var(--accent-gold)]/45 bg-[var(--bg-ember-card)] p-6 space-y-4"
               aria-live="polite"
             >
@@ -299,7 +303,7 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
                   </span>
                 )}
               </div>
-            </div>
+            </motion.div>
           )}
         </div>
 
@@ -319,9 +323,13 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
           </div>
 
           <div className="space-y-3.5">
-            {restaurantConfig.orderingChannels.map((channel) => (
-              <div
+            {restaurantConfig.orderingChannels.map((channel, idx) => (
+              <motion.div
                 key={channel.id}
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.4, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
                 className="rounded-2xl border border-[var(--line-hairline)] bg-[var(--bg-obsidian)] p-5 flex flex-col gap-2.5"
               >
                 <div className="flex items-center justify-between gap-3">
@@ -368,7 +376,7 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
                     Link withheld until owner verifies official listing
                   </span>
                 )}
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>

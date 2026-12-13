@@ -481,14 +481,16 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
               return (
                 <motion.article
                   key={dish.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.98 }}
                   transition={{
-                    duration: 0.35,
-                    delay: Math.min(idx * 0.035, 0.25),
+                    duration: 0.36,
+                    delay: Math.min(idx * 0.04, 0.28),
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className="group rounded-2xl border border-[var(--line-hairline)] bg-[var(--bg-obsidian)] overflow-hidden flex flex-col hover:border-[var(--accent-gold)]/55 transition-colors"
+                  className="group rounded-2xl border border-[var(--line-hairline)] bg-[var(--bg-obsidian)] overflow-hidden flex flex-col hover:border-[var(--accent-gold)]/55 transition-colors shadow-[0_12px_32px_rgba(0,0,0,0.2)]"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden">
                     <EditorialArtwork
@@ -569,50 +571,67 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
               <span className="text-right">Price</span>
             </div>
 
-            {filteredDishes.map((dish, idx) => (
-              <motion.div
-                key={dish.id}
-                data-menu-row
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.36,
-                  delay: Math.min(idx * 0.03, 0.25),
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                onClick={(e) => handleRowClick(dish, e)}
-                className="grid grid-cols-1 md:grid-cols-[2.4fr_1.2fr_2.8fr_1fr_1.2fr] gap-2 md:gap-6 py-5 hairline-b items-baseline cursor-pointer hover:bg-[var(--bg-hover-row)] transition-colors"
-              >
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-editorial text-2xl sm:text-[1.75rem] text-[var(--ink-cream)] leading-tight">
-                    {dish.name}
+            {filteredDishes.map((dish, idx) => {
+              const thumbImg = resolveDishImage(dish);
+              return (
+                <motion.div
+                  key={dish.id}
+                  data-menu-row
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  whileTap={{ scale: 0.985 }}
+                  transition={{
+                    duration: 0.36,
+                    delay: Math.min(idx * 0.03, 0.2),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  onClick={(e) => handleRowClick(dish, e)}
+                  className="grid grid-cols-1 md:grid-cols-[2.4fr_1.2fr_2.8fr_1fr_1.2fr] gap-2.5 md:gap-6 py-4 sm:py-5 hairline-b items-center md:items-baseline cursor-pointer hover:bg-[var(--bg-hover-row)] transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    {thumbImg && (
+                      <span className="md:hidden w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-[var(--line-hairline)] bg-[var(--bg-obsidian)]">
+                        <img
+                          src={thumbImg}
+                          alt={dish.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                      </span>
+                    )}
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <span className="font-editorial text-2xl sm:text-[1.75rem] text-[var(--ink-cream)] leading-tight">
+                        {dish.name}
+                      </span>
+                      {dish.isFeatured && (
+                        <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--accent-ember)]">
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <span className="text-xs uppercase tracking-[0.1em] text-[var(--accent-gold)]">
+                    {dish.category}
                   </span>
-                  {dish.isFeatured && (
-                    <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--accent-ember)]">
-                      Featured
-                    </span>
-                  )}
-                </div>
 
-                <span className="text-xs uppercase tracking-[0.1em] text-[var(--accent-gold)]">
-                  {dish.category}
-                </span>
+                  <p className="text-sm text-[var(--ink-muted)] leading-relaxed">{dish.description}</p>
 
-                <p className="text-sm text-[var(--ink-muted)] leading-relaxed">{dish.description}</p>
+                  <span className="text-xs text-[var(--ink-muted)]">
+                    {dish.dietaryConfirmed
+                      ? dish.dietary === 'veg'
+                        ? 'Veg'
+                        : 'Non-Veg'
+                      : 'Confirming'}
+                  </span>
 
-                <span className="text-xs text-[var(--ink-muted)]">
-                  {dish.dietaryConfirmed
-                    ? dish.dietary === 'veg'
-                      ? 'Veg'
-                      : 'Non-Veg'
-                    : 'Confirming'}
-                </span>
-
-                <span className="md:text-right text-xs text-[var(--accent-gold)] tabular-nums font-medium">
-                  {dish.priceLabel || (dish.price !== null ? `₹${dish.price}` : 'Owner confirmed')}
-                </span>
-              </motion.div>
-            ))}
+                  <span className="md:text-right text-xs text-[var(--accent-gold)] tabular-nums font-medium">
+                    {dish.priceLabel || (dish.price !== null ? `₹${dish.price}` : 'Owner confirmed')}
+                  </span>
+                </motion.div>
+              );
+            })}
           </div>
         )}
       </div>
