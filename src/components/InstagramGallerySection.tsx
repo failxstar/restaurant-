@@ -333,17 +333,17 @@ export const InstagramGallerySection: React.FC<InstagramGallerySectionProps> = (
             {instagramConfig.officialEmbedUrls.map((postUrl) => (
               <div
                 key={postUrl}
-                className="rounded-2xl border border-[var(--line-hairline)] bg-[var(--bg-charcoal)] p-3 overflow-hidden"
+                className="rounded-2xl border border-[var(--line-hairline)] bg-[var(--bg-charcoal)] p-3 overflow-hidden min-h-[380px] flex items-center justify-center"
               >
                 <blockquote
-                  className="instagram-media"
+                  className="instagram-media w-full"
                   data-instgrm-captioned
                   data-instgrm-permalink={postUrl}
                   data-instgrm-version="14"
-                  style={{ margin: 0, width: '100%' }}
+                  style={{ margin: 0, width: '100%', minWidth: '100%' }}
                 >
-                  <a href={postUrl} target="_blank" rel="noopener noreferrer">
-                    View this post on Instagram
+                  <a href={postUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--accent-gold)]">
+                    View @umami_nation post on Instagram
                   </a>
                 </blockquote>
               </div>
@@ -401,6 +401,7 @@ export const InstagramGallerySection: React.FC<InstagramGallerySectionProps> = (
             <EditorialHeading
               eyebrow="Restaurant Experience & @umami_nation"
               title="From Our Kitchen & Table"
+              immediate={standalone}
               className="font-editorial text-[clamp(2.6rem,5.5vw,5rem)] leading-[0.95] tracking-[-0.02em]"
             />
           </div>

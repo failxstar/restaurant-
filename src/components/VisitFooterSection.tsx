@@ -82,6 +82,7 @@ export const VisitFooterSection: React.FC<VisitFooterSectionProps> = ({
               <EditorialHeading
                 eyebrow="Contact & Location · Karaikudi"
                 title="Visit Us on 120 Feet Road"
+                immediate={standalone}
                 className="font-editorial text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.95] tracking-[-0.02em]"
               />
               <p className="text-sm text-[var(--ink-muted)] max-w-[40ch] leading-relaxed">

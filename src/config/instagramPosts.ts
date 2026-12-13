@@ -78,6 +78,7 @@ export const INSTAGRAM_GALLERY_SLOTS: InstagramMediaSlot[] = [
     optimizedImageSrc: '/media/optimized/tandoori-chicken-platter.webp',
     optimizedSmSrc: '/media/optimized/tandoori-chicken-platter-sm.webp',
     originalImageSrc: '/media/originals/tandoori-chicken-platter.jpg',
+    instagramPostUrl: 'https://www.instagram.com/umami_nation/reel/DdL0XVNzVJs/',
   },
   {
     id: 'ig-biryani',
@@ -91,6 +92,7 @@ export const INSTAGRAM_GALLERY_SLOTS: InstagramMediaSlot[] = [
     optimizedImageSrc: '/media/optimized/grand-biryani-parotta-spread.webp',
     optimizedSmSrc: '/media/optimized/grand-biryani-parotta-spread-sm.webp',
     originalImageSrc: '/media/originals/grand-biryani-parotta-spread.jpg',
+    instagramPostUrl: 'https://www.instagram.com/umami_nation/reel/DggsGIuzM3a/',
   },
   {
     id: 'ig-chinese',
@@ -104,6 +106,7 @@ export const INSTAGRAM_GALLERY_SLOTS: InstagramMediaSlot[] = [
     optimizedImageSrc: '/media/optimized/indo-chinese-chilli-chicken.webp',
     optimizedSmSrc: '/media/optimized/indo-chinese-chilli-chicken-sm.webp',
     originalImageSrc: '/media/originals/indo-chinese-chilli-chicken.jpg',
+    instagramPostUrl: 'https://www.instagram.com/umami_nation/reel/DgUqu5dPZr7/',
   },
   {
     id: 'ig-ambience',
@@ -117,6 +120,7 @@ export const INSTAGRAM_GALLERY_SLOTS: InstagramMediaSlot[] = [
     optimizedImageSrc: '/media/optimized/interior-main-dining-hall.webp',
     optimizedSmSrc: '/media/optimized/interior-main-dining-hall-sm.webp',
     originalImageSrc: '/media/originals/interior-main-dining-hall.jpg',
+    instagramPostUrl: 'https://www.instagram.com/umami_nation/reel/Df11eb6vikC/',
   },
   {
     id: 'ig-falooda',
@@ -169,6 +173,7 @@ export const INSTAGRAM_GALLERY_SLOTS: InstagramMediaSlot[] = [
     optimizedImageSrc: '/media/optimized/interior-street-booth-dusk.webp',
     optimizedSmSrc: '/media/optimized/interior-street-booth-dusk-sm.webp',
     originalImageSrc: '/media/originals/interior-street-booth-dusk.jpg',
+    instagramPostUrl: 'https://www.instagram.com/umami_nation/reel/Dg1718dvKES/',
   },
   {
     id: 'ig-sundae',
@@ -185,7 +190,7 @@ export const INSTAGRAM_GALLERY_SLOTS: InstagramMediaSlot[] = [
   },
   {
     id: 'ig-cooler',
-    title: 'Mint Cooler Mason Jar',
+    title: 'Mint Cooler / Virgin Mojito',
     subjectCategory: 'Desserts & Shakes',
     aspect: 'portrait',
     caption:
@@ -195,6 +200,7 @@ export const INSTAGRAM_GALLERY_SLOTS: InstagramMediaSlot[] = [
     optimizedImageSrc: '/media/optimized/mint-cooler-mason-jar.webp',
     optimizedSmSrc: '/media/optimized/mint-cooler-mason-jar-sm.webp',
     originalImageSrc: '/media/originals/mint-cooler-mason-jar.jpg',
+    instagramPostUrl: 'https://www.instagram.com/umami_nation/reel/DdEX-S0vru3/',
   },
   {
     id: 'ig-entrance',
@@ -208,6 +214,7 @@ export const INSTAGRAM_GALLERY_SLOTS: InstagramMediaSlot[] = [
     optimizedImageSrc: '/media/optimized/interior-brick-entrance.webp',
     optimizedSmSrc: '/media/optimized/interior-brick-entrance-sm.webp',
     originalImageSrc: '/media/originals/interior-brick-entrance.jpg',
+    instagramPostUrl: 'https://www.instagram.com/umami_nation/reel/DfbQCt1Piwr/',
   },
   {
     id: 'ig-sizzler-portrait',

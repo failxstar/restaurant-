@@ -97,6 +97,7 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
           <EditorialHeading
             eyebrow="Table Reservations · Interactive Enquiry Demo"
             title="Request a Table"
+            immediate={standalone}
             className="font-editorial text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.96] tracking-[-0.02em]"
           />
           <p className="mt-3 text-sm text-[var(--ink-muted)] max-w-[54ch] leading-relaxed">
@@ -124,6 +125,8 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
               <label className="block space-y-1.5">
                 <span className="text-xs text-[var(--ink-muted)]">Customer Name *</span>
                 <input
+                  id="res-name"
+                  name="customerName"
                   type="text"
                   required
                   value={form.name}
@@ -136,6 +139,8 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
               <label className="block space-y-1.5">
                 <span className="text-xs text-[var(--ink-muted)]">Phone Number *</span>
                 <input
+                  id="res-phone"
+                  name="phone"
                   type="tel"
                   required
                   value={form.phone}
@@ -152,6 +157,8 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
                   <Calendar className="w-3.5 h-3.5 text-[var(--accent-gold)]" /> Date *
                 </span>
                 <input
+                  id="res-date"
+                  name="date"
                   type="date"
                   required
                   value={form.date}
@@ -165,6 +172,8 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
                   <Clock className="w-3.5 h-3.5 text-[var(--accent-gold)]" /> Time *
                 </span>
                 <input
+                  id="res-time"
+                  name="time"
                   type="time"
                   required
                   value={form.time}
@@ -178,6 +187,8 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
                   <Users className="w-3.5 h-3.5 text-[var(--accent-gold)]" /> Guests
                 </span>
                 <select
+                  id="res-guests"
+                  name="guests"
                   value={form.guests}
                   onChange={(e) => setForm({ ...form, guests: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl bg-[var(--bg-charcoal)] border border-[var(--line-hairline)] text-sm text-[var(--ink-cream)] focus:outline-none focus:border-[var(--accent-gold)]"
@@ -194,6 +205,8 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
             <label className="block space-y-1.5">
               <span className="text-xs text-[var(--ink-muted)]">Special Occasion</span>
               <select
+                id="res-occasion"
+                name="occasion"
                 value={form.occasion}
                 onChange={(e) => setForm({ ...form, occasion: e.target.value })}
                 className="w-full px-4 py-3 rounded-xl bg-[var(--bg-charcoal)] border border-[var(--line-hairline)] text-sm text-[var(--ink-cream)] focus:outline-none focus:border-[var(--accent-gold)]"
@@ -209,6 +222,8 @@ export const ReservationOrderingSection: React.FC<ReservationOrderingSectionProp
             <label className="block space-y-1.5">
               <span className="text-xs text-[var(--ink-muted)]">Additional Request</span>
               <textarea
+                id="res-notes"
+                name="notes"
                 rows={3}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}

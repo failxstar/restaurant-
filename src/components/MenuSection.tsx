@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BookOpen,
   ChevronDown,
+  ExternalLink,
   MessageCircle,
   Search,
   Sparkles,
@@ -109,7 +110,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
 
   const filteredDishes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return dishes.filter((dish) => {
+    const matched = dishes.filter((dish) => {
       if (selectedCategory !== 'All' && dish.category !== selectedCategory) return false;
       if (featuredOnly && !dish.isFeatured) return false;
       if (!q) return true;
@@ -119,7 +120,15 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
         dish.category.toLowerCase().includes(q)
       );
     });
-  }, [dishes, selectedCategory, featuredOnly, searchQuery]);
+
+    // On the Home page scrolling section, show only top trending / featured highlights (max 8)
+    // so the page stays crisp; the full menu page (#/menu) always shows all items.
+    if (!standalone && !q) {
+      const trending = matched.filter((d) => d.isFeatured);
+      return (trending.length > 0 ? trending : matched).slice(0, 8);
+    }
+    return matched;
+  }, [dishes, selectedCategory, featuredOnly, searchQuery, standalone]);
 
   const groupedByCategory = useMemo(() => {
     const groups: { category: MenuCategory; items: MenuDish[] }[] = [];
@@ -471,8 +480,13 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
 
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <EditorialHeading
-            eyebrow="Interactive Digital Menu · Provisional Categories"
-            title="Explore the Kitchen"
+            eyebrow={
+              standalone
+                ? 'Full Digital Menu · All Categories'
+                : 'Trending Highlights · Kitchen Selection'
+            }
+            title={standalone ? 'Explore the Kitchen' : 'Most Trending Plates'}
+            immediate={standalone}
             className="font-editorial text-[clamp(2.5rem,5.5vw,5rem)] leading-[0.95] tracking-[-0.02em]"
           />
 
@@ -480,7 +494,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
             <p className="text-sm text-[var(--ink-muted)] max-w-[46ch] lg:text-right leading-relaxed">
               {standalone
                 ? 'Tap any dish to view full details, photograph, and WhatsApp enquiry.'
-                : 'Hover or tap any row to preview the dish card, or open the full menu.'}
+                : 'Showing our most popular dishes here — open the full menu page to explore all items & prices.'}
             </p>
             {!standalone && onOpenFullMenu && (
               <button
@@ -488,7 +502,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                 onClick={onOpenFullMenu}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent-gold)] text-[var(--accent-ink)] text-xs font-medium hover:bg-[var(--accent-gold-hover)] transition-colors cursor-pointer"
               >
-                <span>Open Full Photo Menu</span>
+                <span>View Full Menu ({dishes.length} Items)</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             )}
@@ -507,6 +521,8 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
             <div className="relative flex-1 max-w-md">
               <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                id="menu-search"
+                name="menuSearch"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -721,6 +737,22 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                 </motion.div>
               );
             })}
+
+            {onOpenFullMenu && (
+              <div className="pt-8 flex flex-wrap items-center justify-between gap-4">
+                <p className="text-xs uppercase tracking-[0.12em] text-[var(--ink-muted)]">
+                  Showing {filteredDishes.length} trending items · {dishes.length} total on full menu
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenFullMenu}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[var(--line-strong)] text-xs font-medium text-[var(--ink-cream)] hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)] transition-colors cursor-pointer"
+                >
+                  <span>See Full Menu ({dishes.length} Dishes)</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -801,6 +833,17 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     <MessageCircle className="w-4 h-4" />
                     <span>Enquire on WhatsApp</span>
                   </a>
+                  {detailDish.instagramPostUrl && (
+                    <a
+                      href={detailDish.instagramPostUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full border border-[var(--line-hairline)] text-xs text-[var(--ink-cream)] hover:border-[var(--accent-gold)]"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
+                      <span>@umami_nation Post</span>
+                    </a>
+                  )}
                 </div>
               </div>
             </motion.div>

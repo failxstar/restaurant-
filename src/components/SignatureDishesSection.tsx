@@ -200,6 +200,7 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
               <EditorialHeading
                 eyebrow="Curated Research Leads · Configurable Section"
                 title="Signature Plates"
+                immediate={standalone}
                 className="font-editorial text-[clamp(2.8rem,5.5vw,5rem)] leading-[0.95] tracking-[-0.02em]"
               />
             </div>
@@ -239,9 +240,9 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
                 return (
                   <motion.li
                     key={dish.id}
-                    initial={{ opacity: 0, y: 12 }}
+                    initial={standalone ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
+                    viewport={{ once: true, amount: 0.15 }}
                     transition={{ duration: 0.4, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
                     onClick={() => scrollToCard(idx)}
                     className={`hairline-b py-5 px-3 transition-colors cursor-pointer ${
