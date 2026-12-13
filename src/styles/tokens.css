@@ -162,7 +162,8 @@ html[data-theme="light"] {
   -webkit-mask-image: -webkit-radial-gradient(white, black);
 }
 
-.editorial-pill-frame:hover {
+.editorial-pill-frame:hover,
+.editorial-pill-frame.in-view {
   border-radius: var(--rx, 50%) / var(--ry, 40%);
 }
 
@@ -172,7 +173,9 @@ html[data-theme="light"] {
 }
 
 .editorial-pill-frame:hover img,
-.editorial-pill-frame:hover .pill-zoom {
+.editorial-pill-frame:hover .pill-zoom,
+.editorial-pill-frame.in-view img,
+.editorial-pill-frame.in-view .pill-zoom {
   transform: scale(1.06);
 }
 

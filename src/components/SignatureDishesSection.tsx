@@ -44,7 +44,7 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
     if (!stack || !frame || signatureDishes.length < 2) return;
 
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const phoneMq = window.matchMedia('(max-width: 860px)');
+    const phoneMq = window.matchMedia('(max-width: 767px)');
     const cards = Array.from(frame.querySelectorAll<HTMLElement>('.ss-card'));
     if (calm) {
       cards.forEach((c) => {
@@ -73,8 +73,8 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
 
     const update = () => {
       ticking = false;
-      const step = (window.innerHeight || 800) * (phoneMq.matches ? 0.52 : 0.62);
-      const frameTop = parseFloat(getComputedStyle(frame).top) || 96;
+      const step = (window.innerHeight || 800) * (phoneMq.matches ? 0.46 : 0.62);
+      const frameTop = parseFloat(getComputedStyle(frame).top) || 88;
       const scrolled = frameTop - stack.getBoundingClientRect().top;
       const progress = cards.map((_, i) =>
         i === 0 ? 1 : clamp((scrolled - (i - 1) * step) / step)
@@ -123,22 +123,22 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
     >
       <div className="max-w-[1440px] mx-auto">
         {standalone && <BackToHomeBar sectionLabel="Signature Plates" onBackHome={onBackHome} />}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left: Scroll-stacked deck of signature plate cards */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* Left (second on mobile so title + list appear first, matching reference): Scroll-stacked deck */}
           <div
             ref={stackRef}
-            className="lg:col-span-5"
+            className="order-2 md:order-1 md:col-span-5"
             style={
               {
-                '--frame': 'min(68vh, 660px)',
-                '--step': '62vh',
+                '--frame': 'min(54svh, 580px)',
+                '--step': '48svh',
                 height: `calc(var(--frame) + ${signatureDishes.length - 1} * var(--step))`,
               } as React.CSSProperties
             }
           >
             <div
               ref={frameRef}
-              className="sticky top-24 overflow-hidden rounded-xl border border-[var(--line-hairline)] bg-[var(--bg-charcoal)]"
+              className="sticky top-22 md:top-24 overflow-hidden rounded-xl border border-[var(--line-hairline)] bg-[var(--bg-charcoal)]"
               style={{ height: 'var(--frame)' }}
             >
               {signatureDishes.map((dish, i) => {
@@ -181,8 +181,8 @@ export const SignatureDishesSection: React.FC<SignatureDishesSectionProps> = ({
             </div>
           </div>
 
-          {/* Right: Sticky editorial heading & hairline dish ledger */}
-          <div ref={copyRef} className="lg:col-span-7 lg:sticky lg:top-24 space-y-8">
+          {/* Right (first on mobile): Sticky editorial heading & hairline dish ledger */}
+          <div ref={copyRef} className="order-1 md:order-2 md:col-span-7 md:sticky md:top-24 space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <EditorialHeading
                 eyebrow="Curated Research Leads · Configurable Section"

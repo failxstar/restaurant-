@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { CurvedCurtainLoader } from './components/CurvedCurtainLoader';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
@@ -102,115 +102,125 @@ export function App() {
           onNavigate={navigateTo}
         />
 
-        {activePage === 'home' && (
-          <>
-            <main>
-              <HeroSection customHeroImage={customHeroImage} onNavigate={navigateTo} />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activePage}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {activePage === 'home' && (
+              <>
+                <main>
+                  <HeroSection customHeroImage={customHeroImage} onNavigate={navigateTo} />
 
-              <StorySection
-                ambienceImage={slotImages['ig-ambience']}
-                grillImage={slotImages['ig-tandoori']}
-                biryaniImage={slotImages['ig-biryani']}
+                  <StorySection
+                    ambienceImage={slotImages['ig-ambience']}
+                    grillImage={slotImages['ig-tandoori']}
+                    biryaniImage={slotImages['ig-biryani']}
+                  />
+
+                  <SignatureDishesSection
+                    dishes={INITIAL_MENU_DISHES}
+                    slotImages={slotImages}
+                    onSelectDishForMenu={(cat) => {
+                      setSelectedCategory(cat);
+                      navigateTo('menu');
+                    }}
+                  />
+
+                  <MenuSection
+                    dishes={INITIAL_MENU_DISHES}
+                    selectedCategory={selectedCategory}
+                    onSelectCategory={setSelectedCategory}
+                    slotImages={slotImages}
+                    onOpenFullMenu={() => navigateTo('menu')}
+                  />
+
+                  <InstagramGallerySection
+                    slotImages={slotImages}
+                    onUploadSlotImage={handleUploadSlotImage}
+                    onSetAsHeroImage={(url) => setCustomHeroImage(url)}
+                  />
+
+                  <ReservationOrderingSection />
+                </main>
+
+                <VisitFooterSection onOpenChecklist={() => setChecklistOpen(true)} />
+              </>
+            )}
+
+            {activePage === 'story' && (
+              <main>
+                <StorySection
+                  ambienceImage={slotImages['ig-ambience']}
+                  grillImage={slotImages['ig-tandoori']}
+                  biryaniImage={slotImages['ig-biryani']}
+                  standalone
+                  onBackHome={() => navigateTo('home')}
+                />
+              </main>
+            )}
+
+            {activePage === 'signatures' && (
+              <main>
+                <SignatureDishesSection
+                  dishes={INITIAL_MENU_DISHES}
+                  slotImages={slotImages}
+                  standalone
+                  onBackHome={() => navigateTo('home')}
+                  onSelectDishForMenu={(cat) => {
+                    setSelectedCategory(cat);
+                    navigateTo('menu');
+                  }}
+                />
+              </main>
+            )}
+
+            {activePage === 'menu' && (
+              <main>
+                <MenuSection
+                  dishes={INITIAL_MENU_DISHES}
+                  selectedCategory={selectedCategory}
+                  onSelectCategory={setSelectedCategory}
+                  slotImages={slotImages}
+                  standalone
+                  onBackHome={() => navigateTo('home')}
+                />
+              </main>
+            )}
+
+            {activePage === 'gallery' && (
+              <main>
+                <InstagramGallerySection
+                  slotImages={slotImages}
+                  onUploadSlotImage={handleUploadSlotImage}
+                  onSetAsHeroImage={(url) => setCustomHeroImage(url)}
+                  standalone
+                  onBackHome={() => navigateTo('home')}
+                />
+              </main>
+            )}
+
+            {activePage === 'reserve' && (
+              <main>
+                <ReservationOrderingSection
+                  standalone
+                  onBackHome={() => navigateTo('home')}
+                />
+              </main>
+            )}
+
+            {activePage === 'visit' && (
+              <VisitFooterSection
+                onOpenChecklist={() => setChecklistOpen(true)}
+                standalone
+                onBackHome={() => navigateTo('home')}
               />
-
-              <SignatureDishesSection
-                dishes={INITIAL_MENU_DISHES}
-                slotImages={slotImages}
-                onSelectDishForMenu={(cat) => {
-                  setSelectedCategory(cat);
-                  navigateTo('menu');
-                }}
-              />
-
-              <MenuSection
-                dishes={INITIAL_MENU_DISHES}
-                selectedCategory={selectedCategory}
-                onSelectCategory={setSelectedCategory}
-                slotImages={slotImages}
-                onOpenFullMenu={() => navigateTo('menu')}
-              />
-
-              <InstagramGallerySection
-                slotImages={slotImages}
-                onUploadSlotImage={handleUploadSlotImage}
-                onSetAsHeroImage={(url) => setCustomHeroImage(url)}
-              />
-
-              <ReservationOrderingSection />
-            </main>
-
-            <VisitFooterSection onOpenChecklist={() => setChecklistOpen(true)} />
-          </>
-        )}
-
-        {activePage === 'story' && (
-          <main>
-            <StorySection
-              ambienceImage={slotImages['ig-ambience']}
-              grillImage={slotImages['ig-tandoori']}
-              biryaniImage={slotImages['ig-biryani']}
-              standalone
-              onBackHome={() => navigateTo('home')}
-            />
-          </main>
-        )}
-
-        {activePage === 'signatures' && (
-          <main>
-            <SignatureDishesSection
-              dishes={INITIAL_MENU_DISHES}
-              slotImages={slotImages}
-              standalone
-              onBackHome={() => navigateTo('home')}
-              onSelectDishForMenu={(cat) => {
-                setSelectedCategory(cat);
-                navigateTo('menu');
-              }}
-            />
-          </main>
-        )}
-
-        {activePage === 'menu' && (
-          <main>
-            <MenuSection
-              dishes={INITIAL_MENU_DISHES}
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-              slotImages={slotImages}
-              standalone
-              onBackHome={() => navigateTo('home')}
-            />
-          </main>
-        )}
-
-        {activePage === 'gallery' && (
-          <main>
-            <InstagramGallerySection
-              slotImages={slotImages}
-              onUploadSlotImage={handleUploadSlotImage}
-              onSetAsHeroImage={(url) => setCustomHeroImage(url)}
-              standalone
-              onBackHome={() => navigateTo('home')}
-            />
-          </main>
-        )}
-
-        {activePage === 'reserve' && (
-          <main>
-            <ReservationOrderingSection
-              standalone
-              onBackHome={() => navigateTo('home')}
-            />
-          </main>
-        )}
-
-        {activePage === 'visit' && (
-          <VisitFooterSection
-            onOpenChecklist={() => setChecklistOpen(true)}
-            standalone
-            onBackHome={() => navigateTo('home')}
-          />
-        )}
+            )}
+          </motion.div>
+        </AnimatePresence>
 
         <StickyMobileBar activePage={activePage} onNavigate={navigateTo} />
 

@@ -34,20 +34,27 @@ const SUBJECT_FILTERS: ('All' | InstagramMediaSlot['subjectCategory'])[] = [
   'Desserts & Shakes',
 ];
 
-// Parallax drift coordinates matching reference `#space.drift` (top vh, left vw, width vw, speed)
-const DRIFT_SPOTS: { y: number; x: number; w: number; speed: number }[] = [
-  { y: 55, x: 7, w: 22, speed: 0.14 },
-  { y: 78, x: 68, w: 21, speed: -0.06 },
-  { y: 112, x: 37, w: 20, speed: 0.16 },
-  { y: 142, x: 75, w: 19, speed: 0.08 },
-  { y: 172, x: 10, w: 21, speed: -0.05 },
-  { y: 204, x: 56, w: 21, speed: 0.14 },
-  { y: 236, x: 20, w: 22, speed: 0.06 },
-  { y: 268, x: 67, w: 21, speed: -0.04 },
-  { y: 300, x: 9, w: 19, speed: 0.12 },
-  { y: 330, x: 48, w: 20, speed: -0.06 },
-  { y: 360, x: 74, w: 20, speed: 0.1 },
-  { y: 392, x: 22, w: 20, speed: 0.05 },
+// Parallax drift coordinates matching reference `#space.drift` (desktop + mobile 2-column layout)
+const DRIFT_SPOTS: {
+  y: number;
+  x: number;
+  w: number;
+  speed: number;
+  mx: number;
+  mw: number;
+}[] = [
+  { y: 52, x: 7, w: 22, speed: 0.14, mx: 4, mw: 44 },
+  { y: 74, x: 68, w: 21, speed: -0.06, mx: 52, mw: 44 },
+  { y: 106, x: 37, w: 20, speed: 0.16, mx: 6, mw: 44 },
+  { y: 134, x: 75, w: 19, speed: 0.08, mx: 51, mw: 44 },
+  { y: 164, x: 10, w: 21, speed: -0.05, mx: 4, mw: 44 },
+  { y: 194, x: 56, w: 21, speed: 0.14, mx: 52, mw: 44 },
+  { y: 224, x: 20, w: 22, speed: 0.06, mx: 5, mw: 44 },
+  { y: 254, x: 67, w: 21, speed: -0.04, mx: 51, mw: 44 },
+  { y: 284, x: 9, w: 19, speed: 0.12, mx: 4, mw: 44 },
+  { y: 314, x: 48, w: 20, speed: -0.06, mx: 52, mw: 44 },
+  { y: 344, x: 74, w: 20, speed: 0.1, mx: 6, mw: 44 },
+  { y: 374, x: 22, w: 20, speed: 0.05, mx: 51, mw: 44 },
 ];
 
 export const InstagramGallerySection: React.FC<InstagramGallerySectionProps> = ({
@@ -60,6 +67,7 @@ export const InstagramGallerySection: React.FC<InstagramGallerySectionProps> = (
   const [filter, setFilter] = useState<'All' | InstagramMediaSlot['subjectCategory']>('All');
   const [lightboxSlot, setLightboxSlot] = useState<InstagramMediaSlot | null>(null);
   const [driftActive, setDriftActive] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploadTargetSlotId, setUploadTargetSlotId] = useState<string | null>(null);
   const driftSectionRef = useRef<HTMLDivElement | null>(null);
@@ -85,38 +93,56 @@ export const InstagramGallerySection: React.FC<InstagramGallerySectionProps> = (
     }
   }, []);
 
-  // Enable pinned center drift stage on desktop when viewing "All" on Home page and not reduced motion
+  // Enable pinned center drift stage on BOTH desktop and phone when viewing "All" on Home page
   useEffect(() => {
-    const wideMq = window.matchMedia('(min-width: 960px)');
+    const phoneMq = window.matchMedia('(max-width: 767px)');
     const calmMq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const check = () => {
-      setDriftActive(!standalone && filter === 'All' && wideMq.matches && !calmMq.matches);
+      setIsMobile(phoneMq.matches);
+      setDriftActive(!standalone && filter === 'All' && !calmMq.matches);
     };
     check();
-    wideMq.addEventListener('change', check);
+    phoneMq.addEventListener('change', check);
     calmMq.addEventListener('change', check);
     return () => {
-      wideMq.removeEventListener('change', check);
+      phoneMq.removeEventListener('change', check);
       calmMq.removeEventListener('change', check);
     };
   }, [filter, standalone]);
 
-  // Parallax scroll loop for drift items
+  // Touch / non-hover screens: morph gallery frames into pill shape as they pass center
+  useEffect(() => {
+    if (!window.matchMedia('(hover: none)').matches || !('IntersectionObserver' in window)) return;
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('#gallery .editorial-pill-frame'));
+    if (cards.length === 0) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => entry.target.classList.toggle('in-view', entry.isIntersecting));
+      },
+      { rootMargin: '-40% 0px -40% 0px' }
+    );
+    cards.forEach((c) => io.observe(c));
+    return () => io.disconnect();
+  }, [filter, driftActive, standalone]);
+
+  // Parallax scroll loop for drift items (desktop + gentler 0.42x speed on phones)
   useEffect(() => {
     if (!driftActive) return;
     const section = driftSectionRef.current;
     if (!section) return;
 
+    const phoneMq = window.matchMedia('(max-width: 767px)');
     let ticking = false;
     const update = () => {
       ticking = false;
       const r = section.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return;
       const travelled = -r.top;
+      const k = phoneMq.matches ? 0.42 : 1;
       driftItemRefs.current.forEach((el, i) => {
         if (!el) return;
         const speed = DRIFT_SPOTS[i]?.speed ?? 0.08;
-        el.style.transform = `translateY(${-travelled * speed}px)`;
+        el.style.transform = `translateY(${-travelled * speed * k}px)`;
       });
     };
 
@@ -192,23 +218,23 @@ export const InstagramGallerySection: React.FC<InstagramGallerySectionProps> = (
           </div>
         </div>
 
-        <div className="pt-3.5 px-1 pb-1 flex flex-col gap-2">
+        <div className="pt-2.5 sm:pt-3.5 px-1 pb-1 flex flex-col gap-1.5 sm:gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] uppercase tracking-[0.14em] text-[var(--accent-gold)]">
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.12em] text-[var(--accent-gold)] truncate">
               {slot.subjectCategory}
             </span>
             <button
               type="button"
               onClick={() => handleTriggerUpload(slot.id)}
-              className="inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-cream)] cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-cream)] cursor-pointer shrink-0"
             >
               <Upload className="w-3 h-3" />
               <span>Preview Photo</span>
             </button>
           </div>
 
-          <h3 className="font-editorial text-2xl text-[var(--ink-cream)] leading-tight">{slot.title}</h3>
-          <p className="text-xs text-[var(--ink-muted)] leading-relaxed">{slot.caption}</p>
+          <h3 className="font-editorial text-lg sm:text-2xl text-[var(--ink-cream)] leading-tight">{slot.title}</h3>
+          <p className="hidden sm:block text-xs text-[var(--ink-muted)] leading-relaxed">{slot.caption}</p>
 
           {slot.instagramPostUrl && (
             <a
@@ -229,7 +255,7 @@ export const InstagramGallerySection: React.FC<InstagramGallerySectionProps> = (
   return (
     <section
       id="gallery"
-      className={`relative bg-[var(--bg-obsidian)] text-[var(--ink-cream)] overflow-x-clip ${
+      className={`relative bg-[var(--bg-obsidian)] text-[var(--ink-cream)] ${
         standalone ? 'min-h-screen' : 'hairline-t'
       }`}
     >
@@ -326,21 +352,21 @@ export const InstagramGallerySection: React.FC<InstagramGallerySectionProps> = (
         )}
       </div>
 
-      {/* Desktop Pinned Center Drift Stage (matching reference `#space.drift`) */}
+      {/* Pinned Center Drift Stage (desktop & phone, matching reference `#space.drift`) */}
       {driftActive ? (
         <div
           ref={driftSectionRef}
           className="relative"
-          style={{ height: '445vh', overflow: 'clip' }}
+          style={{ height: isMobile ? '490vh' : '445vh', overflow: 'clip' }}
         >
           <div className="sticky top-0 z-[1] h-[100svh] grid place-items-center text-center px-[var(--gutter)] pointer-events-none">
             <div className="max-w-4xl">
               <EditorialHeading
                 eyebrow="Restaurant Experience & @umami_nation"
                 title="From Our Kitchen & Table"
-                className="font-editorial text-[clamp(3.2rem,8.5vw,8.5rem)] leading-[0.95] tracking-[-0.02em]"
+                className="font-editorial text-[clamp(2.8rem,8.5vw,8.5rem)] leading-[0.95] tracking-[-0.02em]"
               />
-              <p className="mt-6 text-sm text-[var(--ink-muted)] max-w-[44ch] mx-auto leading-relaxed">
+              <p className="mt-5 text-xs sm:text-sm text-[var(--ink-muted)] max-w-[40ch] mx-auto leading-relaxed">
                 Tandoori fire, shared biryanis, late-evening platters, and warm family hospitality
                 on 120 Feet Road, Karaikudi.
               </p>
@@ -357,9 +383,9 @@ export const InstagramGallerySection: React.FC<InstagramGallerySectionProps> = (
                     driftItemRefs.current[idx] = el;
                   }}
                   style={{
-                    left: `${spot.x}vw`,
-                    top: `${spot.y}vh`,
-                    width: `${spot.w}vw`,
+                    left: `${isMobile ? spot.mx : spot.x}vw`,
+                    top: `${isMobile ? spot.y * 1.12 : spot.y}vh`,
+                    width: `${isMobile ? spot.mw : spot.w}vw`,
                   }}
                   className="absolute pointer-events-auto will-change-transform"
                 >

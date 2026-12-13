@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { motion } from 'motion/react';
 import { Flame, Sparkles, UtensilsCrossed } from 'lucide-react';
 import { BackToHomeBar } from './BackToHomeBar';
 import { CurvedHorizon } from './CurvedHorizon';
@@ -186,16 +187,23 @@ export const StorySection: React.FC<StorySectionProps> = ({
         </div>
 
         <div className="mt-20 pt-12 hairline-t grid grid-cols-1 md:grid-cols-3 gap-8">
-          {EXPERIENCE_PILLARS.map((pillar) => {
+          {EXPERIENCE_PILLARS.map((pillar, idx) => {
             const Icon = pillar.icon;
             return (
-              <div key={pillar.title} className="space-y-3">
+              <motion.div
+                key={pillar.title}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.55, delay: idx * 0.1, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-3"
+              >
                 <div className="w-10 h-10 rounded-full border border-[var(--accent-gold)]/35 bg-[var(--bg-ember-card)] flex items-center justify-center text-[var(--accent-gold)]">
                   <Icon className="w-4 h-4" />
                 </div>
                 <h3 className="font-editorial text-2xl text-[var(--ink-cream)]">{pillar.title}</h3>
                 <p className="text-sm text-[var(--ink-muted)] leading-relaxed max-w-[42ch]">{pillar.copy}</p>
-              </div>
+              </motion.div>
             );
           })}
         </div>

@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import { StaticHeroFallback } from './HeroFallback';
 import { restaurantConfig } from '../config/restaurantConfig';
@@ -40,6 +41,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ customHeroImage, onNav
     return () => window.clearInterval(id);
   }, [customHeroImage]);
 
+  // Responsive mid-stage clearance: 1-line wordmark on md+, 2-line stacked wordmark on phones
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const chars = Array.from(WORDMARK_TEXT);
   const fallMeta = useRef(
     chars.map((_, i) => ({
@@ -124,6 +135,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ customHeroImage, onNav
       }
 
       if (calmMq.matches) return;
+      if (dropDistances.length === 0) measure();
 
       const travel = (window.innerHeight || 800) * 0.85;
       const p = Math.min(Math.max(-pin.getBoundingClientRect().top / travel, 0), 1);
@@ -225,7 +237,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ customHeroImage, onNav
         <div
           className="absolute z-10 left-[var(--gutter)] right-[var(--gutter)] grid grid-cols-1 md:grid-cols-12 gap-6 items-start text-[13px]"
           style={{
-            bottom: 'calc(11vh + 1.05 * var(--wm, 13vw) + 28px)',
+            bottom: isMobile
+              ? 'calc(10svh + 1.9 * var(--wm, 18vw) + 22px)'
+              : 'calc(11vh + 1.05 * var(--wm, 13vw) + 28px)',
           }}
         >
           <p className="hidden md:block md:col-span-3 text-[var(--ink-muted)] leading-snug">
@@ -234,7 +248,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ customHeroImage, onNav
             {restaurantConfig.location.city}, {restaurantConfig.location.state}
           </p>
 
-          <div className="md:col-span-6 space-y-4">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            className="md:col-span-6 space-y-4"
+          >
             <p className="text-[11px] uppercase tracking-[0.16em] text-[var(--accent-gold)]">
               {restaurantConfig.tagline}
             </p>
@@ -264,7 +283,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ customHeroImage, onNav
                 <span>Reserve a Table</span>
               </a>
             </div>
-          </div>
+          </motion.div>
 
           <div className="hidden md:flex md:col-span-3 justify-end">
             <a

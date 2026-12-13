@@ -61,15 +61,10 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
     left: number;
     top: number;
   } | null>(null);
-  const [hoveredDish, setHoveredDish] = useState<{
-    dish: MenuDish;
-    x: number;
-    y: number;
-    visible: boolean;
-  } | null>(null);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const rippleWrapRef = useRef<HTMLDivElement | null>(null);
 
   const filteredDishes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -87,6 +82,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
 
   const categories: (MenuCategory | 'All')[] = ['All', ...MENU_CATEGORIES];
 
+  // Dismiss popped card on Escape, outside click, or mobile scroll past row
   useEffect(() => {
     if (standalone) return;
     const onKey = (e: KeyboardEvent) => {
@@ -98,13 +94,176 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
         setPoppedDish(null);
       }
     };
+    let lastScrollY = window.scrollY;
+    const onScroll = () => {
+      if (poppedDish && Math.abs(window.scrollY - lastScrollY) > 140) {
+        setPoppedDish(null);
+      }
+    };
     window.addEventListener('keydown', onKey);
     document.addEventListener('click', onClick);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('click', onClick);
+      window.removeEventListener('scroll', onScroll);
     };
-  }, [standalone]);
+  }, [standalone, poppedDish]);
+
+  // Reference multi-card velocity-trailing hover ripple across the Home menu ledger
+  useEffect(() => {
+    if (standalone) return;
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wrap = rippleWrapRef.current;
+    const list = listRef.current;
+    if (!fine || calm || !wrap || !list) return;
+
+    const cards = Array.from(wrap.querySelectorAll<HTMLElement>('.ripple-card'));
+    if (cards.length === 0) return;
+
+    const THRESHOLD = 48;
+    const ease = 'cubic-bezier(.25,.46,.45,.94)';
+    const easeDrift = 'cubic-bezier(.16,1,.3,1)';
+    const mouse = { x: 0, y: 0 };
+    const last = { x: 0, y: 0 };
+    const cache = { x: 0, y: 0 };
+    let hovered = false;
+    let idx = -1;
+    let z = 1;
+    let activeCount = 0;
+    let lastCard: HTMLElement | null = null;
+    let held: HTMLElement | null = null;
+    let lastMoveAt = 0;
+    const REST = 140;
+    let rafId = 0;
+
+    const onMouseMove = (e: MouseEvent) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      lastMoveAt = performance.now();
+    };
+    const onEnter = (e: MouseEvent) => {
+      hovered = true;
+      mouse.x = cache.x = last.x = e.clientX;
+      mouse.y = cache.y = last.y = e.clientY;
+    };
+    const onLeave = () => {
+      hovered = false;
+      release();
+      lastCard = null;
+    };
+
+    const hold = (card: HTMLElement) => {
+      const r = wrap.getBoundingClientRect();
+      const cs = getComputedStyle(card);
+      const nowState = { transform: cs.transform === 'none' ? 'none' : cs.transform, opacity: cs.opacity };
+      card.getAnimations().forEach((a) => a.cancel());
+      const rest = `translate(${mouse.x - r.left - card.offsetWidth / 2}px, ${mouse.y - r.top - card.offsetHeight / 2}px) scale(1)`;
+      card.style.zIndex = String(++z);
+      card.animate([nowState, { transform: rest, opacity: '1' }], {
+        duration: 420,
+        easing: easeDrift,
+        fill: 'forwards',
+      });
+      held = card;
+    };
+
+    const release = () => {
+      if (!held) return;
+      const card = held;
+      const cs = getComputedStyle(card);
+      const nowState = { transform: cs.transform, opacity: cs.opacity };
+      card.getAnimations().forEach((a) => a.cancel());
+      card.animate(
+        [
+          nowState,
+          { transform: `${nowState.transform === 'none' ? '' : nowState.transform} scale(.96)`, opacity: '0' },
+        ],
+        { duration: 420, easing: 'ease-out', fill: 'forwards' }
+      );
+      held = null;
+    };
+
+    const show = () => {
+      release();
+      const r = wrap.getBoundingClientRect();
+      idx = (idx + 1) % cards.length;
+      const card = cards[idx];
+      const img = card.firstElementChild as HTMLElement | null;
+      card.getAnimations().forEach((a) => a.cancel());
+      img?.getAnimations().forEach((a) => a.cancel());
+
+      const w = card.offsetWidth;
+      const h = card.offsetHeight;
+      const from = `translate(${cache.x - r.left - w / 2}px, ${cache.y - r.top - h / 2}px)`;
+      const to = `translate(${mouse.x - r.left - w / 2}px, ${mouse.y - r.top - h / 2}px)`;
+      let dx = mouse.x - cache.x;
+      let dy = mouse.y - cache.y;
+      const d = Math.hypot(dx, dy) || 1;
+      dx = (dx / d) * (d / 100) * 110;
+      dy = (dy / d) * (d / 100) * 110;
+      const drift = `translate(${mouse.x - r.left - w / 2 + dx}px, ${mouse.y - r.top - h / 2 + dy}px)`;
+
+      card.style.zIndex = String(++z);
+      activeCount++;
+      const a = card.animate(
+        [
+          { transform: `${from} scale(0)`, easing: ease },
+          { transform: `${to} scale(1)`, offset: 0.25, easing: easeDrift },
+          { transform: `${drift} scale(1)`, offset: 1 },
+        ],
+        { duration: 1500, fill: 'forwards' }
+      );
+      card.animate(
+        [{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }],
+        { duration: 1500, fill: 'forwards' }
+      );
+      img?.animate([{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], {
+        duration: 420,
+        easing: ease,
+        fill: 'forwards',
+      });
+      a.onfinish = a.oncancel = () => {
+        if (--activeCount === 0 && !held) z = 1;
+      };
+      lastCard = card;
+    };
+
+    let prev = performance.now();
+    const loop = (now: number) => {
+      const dt = now - prev;
+      prev = now;
+      if (hovered && poppedDish) {
+        last.x = cache.x = mouse.x;
+        last.y = cache.y = mouse.y;
+        lastCard = null;
+      } else if (hovered) {
+        if (Math.hypot(mouse.x - last.x, mouse.y - last.y) > THRESHOLD) {
+          show();
+          last.x = mouse.x;
+          last.y = mouse.y;
+        }
+        const k = 1 - Math.pow(0.9, Math.min(dt, 100) / 16.67);
+        cache.x += (mouse.x - cache.x) * k;
+        cache.y += (mouse.y - cache.y) * k;
+        if (lastCard && !held && now - lastMoveAt > REST) hold(lastCard);
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    list.addEventListener('mouseenter', onEnter);
+    list.addEventListener('mouseleave', onLeave);
+    rafId = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('mousemove', onMouseMove);
+      list.removeEventListener('mouseenter', onEnter);
+      list.removeEventListener('mouseleave', onLeave);
+    };
+  }, [standalone, poppedDish, filteredDishes.length]);
 
   const handleRowClick = (dish: MenuDish, e: React.MouseEvent<HTMLDivElement>) => {
     if (standalone) return;
@@ -120,31 +279,23 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
     const cardH = window.innerWidth < 860 ? 210 : 276;
     const left = Math.max(12, Math.min(e.clientX - s.left - cardW / 2, s.width - cardW - 12));
     const top = Math.max(16, e.clientY - s.top - cardH / 2);
-    setHoveredDish(null);
     setPoppedDish({ dish, left, top });
-  };
-
-  const handleRowMove = (dish: MenuDish, e: React.MouseEvent<HTMLDivElement>) => {
-    if (standalone || poppedDish) return;
-    if (
-      !window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
-    const sec = sectionRef.current;
-    if (!sec) return;
-    const s = sec.getBoundingClientRect();
-    setHoveredDish({
-      dish,
-      x: e.clientX - s.left,
-      y: e.clientY - s.top,
-      visible: true,
-    });
   };
 
   const resolveDishImage = (dish: MenuDish) =>
     (dish.mediaSlotId ? slotImages[dish.mediaSlotId] : undefined) || dish.imageSm || dish.image;
+
+  const rippleCards = useMemo(
+    () => [
+      { src: '/media/optimized/tandoori-chicken-platter-sm.webp', label: 'Tandoori Chicken' },
+      { src: '/media/optimized/grand-biryani-parotta-spread-sm.webp', label: 'Biryani & Parotta' },
+      { src: '/media/optimized/indo-chinese-chilli-chicken-sm.webp', label: 'Chilli Chicken' },
+      { src: '/media/optimized/sizzling-brownie-platter-sm.webp', label: 'Sizzling Brownie' },
+      { src: '/media/optimized/falooda-ice-cream-glass-sm.webp', label: 'Loaded Falooda' },
+      { src: '/media/optimized/mint-cooler-mason-jar-sm.webp', label: 'Mint Cooler' },
+    ],
+    []
+  );
 
   return (
     <section
@@ -154,23 +305,17 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
         standalone ? 'min-h-screen pt-28 pb-28' : 'py-24 sm:py-32 hairline-t'
       }`}
     >
-      {/* Floating cursor-trailing preview card (Home ledger desktop hover ripple) */}
-      {!standalone && hoveredDish && hoveredDish.visible && !poppedDish && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute z-20 w-52 h-64 rounded-md overflow-hidden border border-[var(--accent-gold)]/35 bg-[var(--bg-obsidian)] shadow-[0_24px_60px_rgba(0,0,0,0.75)] transition-transform duration-300 ease-out"
-          style={{
-            left: 0,
-            top: 0,
-            transform: `translate3d(${hoveredDish.x - 104}px, ${hoveredDish.y - 128}px, 0) scale(1)`,
-          }}
-        >
-          <EditorialArtwork
-            motif={MOTIF_BY_CATEGORY[hoveredDish.dish.category]}
-            title={hoveredDish.dish.name}
-            imageSrc={resolveDishImage(hoveredDish.dish)}
-            badgeText={hoveredDish.dish.category}
-          />
+      {/* Multi-card velocity-trailing ripple layer (Home ledger desktop hover) */}
+      {!standalone && (
+        <div ref={rippleWrapRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+          {rippleCards.map((card, i) => (
+            <div
+              key={`${card.label}-${i}`}
+              className="ripple-card absolute top-0 left-0 w-48 h-60 rounded-md overflow-hidden opacity-0 border border-[var(--accent-gold)]/40 bg-[var(--bg-obsidian)] shadow-[0_24px_60px_rgba(0,0,0,0.75)] will-change-[transform,opacity]"
+            >
+              <img src={card.src} alt="" className="w-full h-full object-cover block" />
+            </div>
+          ))}
         </div>
       )}
 
@@ -414,7 +559,6 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
           /* Home Page Editorial Hairline Menu Ledger */
           <div
             ref={listRef}
-            onMouseLeave={() => setHoveredDish(null)}
             className="border-t border-[var(--line-strong)]"
           >
             <div className="hidden md:grid grid-cols-[2.4fr_1.2fr_2.8fr_1fr_1.2fr] gap-6 py-3 text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)] hairline-b">
@@ -437,7 +581,6 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 onClick={(e) => handleRowClick(dish, e)}
-                onMouseMove={(e) => handleRowMove(dish, e)}
                 className="grid grid-cols-1 md:grid-cols-[2.4fr_1.2fr_2.8fr_1fr_1.2fr] gap-2 md:gap-6 py-5 hairline-b items-baseline cursor-pointer hover:bg-[var(--bg-hover-row)] transition-colors"
               >
                 <div className="flex items-baseline gap-2.5">
